@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Academic Performance Dashboard</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&amp;display=swap"
+        rel="stylesheet" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
+        rel="stylesheet" />
+    <style type="text/tailwindcss">
+        :root {
+            --primary-color: #4f46e5;
+            --bg-soft: #f8fafc;
+            --card-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+        }
+        body {
+            font-family: 'Lexend', sans-serif;
+            background-color: var(--bg-soft);
+        }
+    </style>
+</head>
+
+<body class="text-slate-800 antialiased">
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <form method="get" action="/" class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+            <div class="flex flex-wrap gap-3">
+                <div class="flex flex-col gap-1">
+                    <label class="text-[10px] font-bold text-slate-400 uppercase ml-1">Carrera</label>
+                    <select name="career"
+                        class="form-select text-sm border-slate-200 rounded-lg bg-white focus:ring-primary focus:border-primary min-w-[180px]">
+                        {% for c in careers %}
+                        <option value="{{c}}" {% if c==selected_career %}selected{% endif %}>{{c}}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label class="text-[10px] font-bold text-slate-400 uppercase ml-1">Año</label>
+                    <select name="year"
+                        class="form-select text-sm border-slate-200 rounded-lg bg-white focus:ring-primary focus:border-primary min-w-[100px]">
+                        {% for y in years %}
+                        <option value="{{y}}" {% if y|string==selected_year|string %}selected{% endif %}>{{y}}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit"
+                    class="self-end px-4 py-2 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 transition-colors shadow-sm flex items-center gap-2">
+                    <span class="material-symbols-outlined text-lg">filter_list</span>
+                    Aplicar filtros
+                </button>
+                <a href="/export?year={{selected_year or ''}}&career={{selected_career or ''}}"
+                    class="self-end px-4 py-2 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 transition-colors shadow-sm flex items-center gap-2">
+                    <span class="material-symbols-outlined text-lg">download</span>
+                    Export Data
+                </a>
+                <label
+                    class="self-end px-4 py-2 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 transition-colors shadow-sm flex items-center gap-2 cursor-pointer">
+                    <span class="material-symbols-outlined text-lg">upload</span>
+                    Import Data
+                    <input type="file" name="file" form="importForm" class="hidden" onchange="document.getElementById('importForm').submit();" />
+                </label>
+            </div>
+        </form>
+        <form id="importForm" action="/import" method="post" enctype="multipart/form-data"></form>
+
+        <!-- Metrics cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-slate-500 text-sm font-medium">Average Grade</p>
+                        <h3 class="text-3xl font-bold text-slate-900 mt-1">{{metrics.average_grade}}</h3>
+                    </div>
+                    <div class="p-3 rounded-lg bg-accent-blue text-blue-600">
+                        <span class="material-symbols-outlined">grade</span>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-center gap-2 text-green-600 text-xs font-bold">
+                    <span class="material-symbols-outlined text-sm">trending_up</span>
+                    <span>vs filtro actual</span>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-slate-500 text-sm font-medium">Fail Rate</p>
+                        <h3 class="text-3xl font-bold text-slate-900 mt-1">{{metrics.fail_rate}}%</h3>
+                    </div>
+                    <div class="p-3 rounded-lg bg-accent-red text-red-600">
+                        <span class="material-symbols-outlined">assignment_late</span>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-center gap-2 text-slate-500 text-xs">
+                    <span class="font-bold text-red-500">Highest:</span>
+                    <span>{{ metrics.worst_subjects[0].materia if metrics.worst_subjects else '-' }} ({{ metrics.worst_subjects[0].percentage if metrics.worst_subjects else '-' }}%)</span>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-slate-500 text-sm font-medium">At-Risk Count</p>
+                        <h3 class="text-3xl font-bold text-slate-900 mt-1">{{metrics.at_risk_count}}</h3>
+                    </div>
+                    <div class="p-3 rounded-lg bg-accent-orange text-orange-600">
+                        <span class="material-symbols-outlined">warning</span>
+                    </div>
+                </div>
+                <div class="mt-4 flex items-center gap-2 text-orange-600 text-xs font-bold">
+                    <span class="material-symbols-outlined text-sm">group</span>
+                    <span>Grades below 6.0</span>
+                </div>
+            </div>
+        </div>
+        <!-- materias con mayor reprobación -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <h4 class="font-bold text-slate-900 mb-6 flex items-center gap-2">
+                    Materias con mayor reprobación
+                    <span class="text-xs font-normal text-slate-400">(Tasa %)</span>
+                </h4>
+                <div class="space-y-6">
+                    {% for subj in metrics.worst_subjects %}
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-xs font-medium">
+                            <span class="text-slate-600">{{subj.materia}}</span>
+                            <span class="text-slate-900">{{subj.percentage}}%</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                            <div class="bg-red-400 h-full rounded-full" style="width: {{subj.percentage}}%"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex justify-between items-center mb-6">
+                    <h4 class="font-bold text-slate-900">Tendencia por Semestre</h4>
+                </div>
+                <div class="relative h-48 w-full mt-4">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- risk section -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm lg:col-span-1">
+                <h4 class="font-bold text-slate-900 mb-6">Carreras con mayor promedio</h4>
+                <div class="space-y-6">
+                    {% for c in metrics.best_careers %}
+                    <div>
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-slate-600 font-medium">{{c.carrera}}</span>
+                            <span class="font-bold text-slate-900">{{"%.1f"|format(c.calificacion)}}</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-8 rounded-lg overflow-hidden flex items-center">
+                            <div class="bg-indigo-500/80 h-full rounded-r-sm" style="width: {{c.calificacion*10}}%"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div
+                class="bg-white rounded-xl border border-slate-200 shadow-sm lg:col-span-2 overflow-hidden flex flex-col">
+                <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                    <div>
+                        <h4 class="font-bold text-slate-900">Alumnos en Riesgo</h4>
+                        <p class="text-xs text-slate-500">Listado de alumnos con promedio &lt; 6.0</p>
+                    </div>
+                    <span
+                        class="px-2 py-1 bg-accent-red text-red-600 text-[10px] font-bold rounded uppercase tracking-wider">Acción
+                        Crítica</span>
+                </div>
+                <div class="overflow-x-auto" id="risk-table-container" style="max-height:300px; overflow-y:auto; display:none;">
+                    <table class="w-full text-left" id="risk-table">
+                        <thead class="bg-slate-50 text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+                            <tr>
+                                <th class="px-6 py-4">ID Estudiante</th>
+                                <th class="px-6 py-4">Carrera</th>
+                                <th class="px-6 py-4">Materia</th>
+                                <th class="px-6 py-4 text-center">Calificación</th>
+                                <th class="px-6 py-4 text-right">Estatus</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for row in risk_cases %}
+                            <tr class="hover:bg-slate-50 transition-colors">
+                                <td class="px-6 py-4 text-sm font-semibold text-slate-900">#{{row.id_estudiante}}</td>
+                                <td class="px-6 py-4 text-sm text-slate-600">{{row.carrera}}</td>
+                                <td class="px-6 py-4 text-sm text-slate-600">{{row.materia}}</td>
+                                <td class="px-6 py-4 text-center"><span
+                                        class="text-sm font-bold text-red-600">{{row.calificacion}}</span></td>
+                                <td class="px-6 py-4 text-right"><span
+                                        class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">ALERTA</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="p-4 bg-slate-50 border-t border-slate-100 text-center">
+                    <button id="toggle-risk-btn" class="text-xs font-bold text-primary hover:underline">Ver todos los casos de
+                        riesgo</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.getElementById('toggle-risk-btn').addEventListener('click', function () {
+            const container = document.getElementById('risk-table-container');
+            if (container.style.display === 'none') {
+                container.style.display = 'block';
+                this.textContent = 'Ocultar casos de riesgo';
+            } else {
+                container.style.display = 'none';
+                this.textContent = 'Ver todos los casos de riesgo';
+            }
+        });
+    </script>
+    <!-- Chart.js CDN for semester trend -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // prepare data for the trend chart
+        const trendData = {{ metrics.trend | tojson }};
+        if (trendData && trendData.length) {
+            const labels = trendData.map(t => `S${t.semestre} ${t.año}`);
+            const values = trendData.map(t => t.calificacion.toFixed(2));
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Promedio por semestre',
+                        data: values,
+                        borderColor: '#4f46e5',
+                        backgroundColor: 'rgba(79,70,229,0.2)',
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            suggestedMax: 10
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>
